@@ -19,6 +19,16 @@ def test_missing_key_for_selected_provider_is_reported(base_env):
         load_config(env).validate()
 
 
+def test_google_provider_requires_gemini_key(base_env):
+    env = {**base_env, "LLM_PROVIDER": "google"}
+    with pytest.raises(ConfigError, match="GEMINI_API_KEY"):
+        load_config(env).validate()
+
+    ok_cfg = load_config({**env, "GEMINI_API_KEY": "gm-test-key"})
+    ok_cfg.validate()
+    assert ok_cfg.model_for("llm") == "gemini-3.1-flash-lite"
+
+
 def test_placeholder_key_counts_as_missing(base_env):
     env = {**base_env, "OPENAI_API_KEY": "sk-replace_me"}
     with pytest.raises(ConfigError, match="OPENAI_API_KEY"):

@@ -12,14 +12,16 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-LLM_PROVIDERS = ("openai", "anthropic")
-STT_PROVIDERS = ("openai", "deepgram")
+LLM_PROVIDERS = ("openai", "anthropic", "google")
+STT_PROVIDERS = ("openai", "deepgram", "google", "groq")
 TTS_PROVIDERS = ("openai", "cartesia")
 
 # Provider -> biến môi trường chứa API key.
 API_KEY_ENV = {
     "openai": "OPENAI_API_KEY",
     "anthropic": "ANTHROPIC_API_KEY",
+    "google": "GEMINI_API_KEY",
+    "groq": "GROQ_API_KEY",
     "deepgram": "DEEPGRAM_API_KEY",
     "cartesia": "CARTESIA_API_KEY",
 }
@@ -27,8 +29,11 @@ API_KEY_ENV = {
 DEFAULT_MODELS = {
     ("llm", "openai"): "gpt-4.1-mini",
     ("llm", "anthropic"): "",  # để Pipecat chọn mặc định
+    ("llm", "google"): "gemini-3.1-flash-lite",
     ("stt", "openai"): "gpt-4o-transcribe",
     ("stt", "deepgram"): "nova-3",
+    ("stt", "google"): "gemini-3.1-flash-lite",
+    ("stt", "groq"): "whisper-large-v3-turbo",
     ("tts", "openai"): "gpt-realtime-2.1-mini",
     ("tts", "cartesia"): "",  # để Pipecat chọn mặc định
 }

@@ -11,6 +11,7 @@ import sys
 from .config import PROJECT_ROOT, ConfigError, load_config
 from .evaluation import accuracy, load_cases, run_eval
 from .knowledge import KnowledgeBase
+from .latency import expand_paths, extract_latencies, summarize_latencies
 from .tools import search_knowledge
 
 EVAL_PATH = PROJECT_ROOT / "eval" / "questions.json"
@@ -70,6 +71,14 @@ def ping_provider(cfg, provider: str) -> tuple[bool, str]:
         "anthropic": (
             "https://api.anthropic.com/v1/models",
             {"x-api-key": key, "anthropic-version": "2023-06-01"},
+        ),
+        "google": (
+            "https://generativelanguage.googleapis.com/v1beta/models",
+            {"x-goog-api-key": key},
+        ),
+        "groq": (
+            "https://api.groq.com/openai/v1/models",
+            {"Authorization": f"Bearer {key}"},
         ),
         "deepgram": ("https://api.deepgram.com/v1/projects", {"Authorization": f"Token {key}"}),
         "cartesia": (
@@ -189,6 +198,24 @@ def submission_checks() -> list[tuple[str, bool, str]]:
     return checks
 
 
+def cmd_latency(args: argparse.Namespace) -> int:
+    paths = expand_paths(args.paths)
+    if not paths:
+        print("✗ Không tìm thấy file transcript nào khớp đường dẫn đã nhập.")
+        return 1
+    values = extract_latencies(paths)
+    if not values:
+        print(f"✗ Không tìm thấy bản ghi latency nào trong {len(paths)} file.")
+        return 1
+    stats = summarize_latencies(values)
+    print(f"Files: {len(paths)} | Turns: {stats.count}")
+    print(f"  Mean : {stats.mean:.3f}s")
+    print(f"  p50  : {stats.p50:.3f}s")
+    print(f"  p90  : {stats.p90:.3f}s")
+    print(f"  Min  : {stats.min_val:.3f}s  |  Max: {stats.max_val:.3f}s")
+    return 0
+
+
 def cmd_submission_check(args: argparse.Namespace) -> int:
     checks = submission_checks()
     for name, ok, detail in checks:
@@ -218,6 +245,10 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--host", default="localhost")
     run.add_argument("--port", type=int, default=7860)
     run.set_defaults(func=cmd_run)
+
+    lat = sub.add_parser("latency", help="Thống kê độ trễ (mean, p90) từ file transcript JSONL")
+    lat.add_argument("paths", nargs="+", help="Đường dẫn hoặc glob tới logs/transcript-*.jsonl")
+    lat.set_defaults(func=cmd_latency)
 
     sub.add_parser("submission-check", help="Checklist trước khi nộp bài").set_defaults(
         func=cmd_submission_check
